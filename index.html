@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GS Lab Control — Sistema de Gestión de Inventario de Laboratorio Químico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bench:#DDE0DA; --paper:#FBFAF7; --ink:#14211B; --ink-soft:#4A5A52; --rule:#B9BFB6;
+  --ok:#1F5C52; --low:#A9600F; --crit:#9B2F26; --info:#2A4B9B; --void:#5E2C6B;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Newsreader',Georgia,serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --pad:clamp(1.1rem,3.5vw,2.4rem); --maxw:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bench);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(20,33,27,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,33,27,.045) 1px,transparent 1px);background-size:34px 34px;pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:0 var(--pad)}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.06;margin:0;letter-spacing:-.02em}
+p{margin:0 0 1em}
+a{color:inherit}
+.eyebrow{font-family:var(--mono);font-size:.68rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:40;background:rgba(251,250,247,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.top .shell{display:flex;align-items:center;justify-content:space-between;padding-top:.9rem;padding-bottom:.9rem}
+.brand{font-family:var(--display);font-weight:800;font-size:1rem;letter-spacing:-.01em;display:flex;align-items:center;gap:.5rem}
+.brand i{width:9px;height:9px;background:var(--ok);display:inline-block;border-radius:50%}
+.navlinks{display:flex;gap:1.5rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.navlinks a{text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px;transition:border-color .15s,color .15s}
+.navlinks a:hover{color:var(--ink);border-color:var(--ink)}
+@media (max-width:640px){.navlinks{display:none}}
+
+/* hero */
+.hero{padding:clamp(2.4rem,6vw,4.2rem) 0 0}
+.hero-meta{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-bottom:1.8rem}
+.hero h1{font-size:clamp(2.1rem,6.4vw,4.4rem);font-weight:800;max-width:18ch;margin-bottom:1.1rem}
+.hero h1 em{font-style:normal;color:var(--ok)}
+.lead{font-size:clamp(1rem,1.9vw,1.22rem);max-width:60ch;color:var(--ink-soft);font-weight:300}
+.rule{position:relative;height:22px;border-bottom:1.5px solid var(--ink);background-image:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 12px);background-size:12px 7px;background-repeat:repeat-x;background-position:bottom left;margin-top:.8rem}
+.rule::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:13px;background-image:repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 60px);background-repeat:repeat-x;background-position:bottom left}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem;margin:1.6rem 0 2.4rem}
+.btn{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:.75rem 1.2rem;border:1px solid var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;transition:all .16s}
+.btn.solid{background:var(--ink);color:var(--bench)}
+.btn.solid:hover{background:var(--ok);border-color:var(--ok)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--bench)}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:1rem}
+@media (max-width:700px){ .stats{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:420px){ .stats{grid-template-columns:1fr} }
+.stat{background:var(--paper);padding:1rem 1.1rem 1.1rem;border-top:3px solid var(--k,var(--ink))}
+.stat b{display:block;font-family:var(--display);font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800;line-height:1;color:var(--k,var(--ink))}
+.stat span{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-top:.4rem}
+
+section{padding:clamp(2.6rem,6vw,4.2rem) 0 0;scroll-margin-top:70px}
+.sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:.5rem;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(1.4rem,3.2vw,2.05rem)}
+.sec-sub{color:var(--ink-soft);font-size:.98rem;max-width:66ch;margin-bottom:1.6rem}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* problema: lista de síntomas */
+.symptoms{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule)}
+@media (max-width:900px){ .symptoms{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:480px){ .symptoms{grid-template-columns:1fr} }
+.symptom{background:var(--paper);padding:1.3rem 1.2rem}
+.symptom .tag{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--crit)}
+.symptom h4{font-size:1.02rem;margin:.5rem 0 .4rem}
+.symptom p{font-size:.9rem;color:var(--ink-soft);margin:0}
+
+/* diagramas — las 3 vistas siempre visibles, una al lado de la otra */
+.diagram-stack{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;align-items:start}
+@media (max-width:1000px){ .diagram-stack{grid-template-columns:1fr 1fr} }
+@media (max-width:680px){ .diagram-stack{grid-template-columns:1fr} }
+.tabpanel{border:1px solid var(--ink);background:var(--paper);padding:1.1rem}
+.tabpanel .meta{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.8rem}
+.tabpanel .meta .cap{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);display:flex;align-items:center}
+.tabpanel .meta .stamp{font-family:var(--mono);font-size:.58rem;color:var(--ink-soft)}
+.stepnum{font-family:var(--display);font-size:.95rem;font-weight:800;letter-spacing:0;text-transform:none;color:var(--ink);margin-right:.4rem}
+.tabpanel h3{font-size:.98rem;margin-bottom:.4rem}
+.tabpanel p.desc{color:var(--ink-soft);font-size:.8rem;line-height:1.5}
+.figwrap{border:1px solid var(--rule);margin-top:.8rem;overflow:hidden;position:relative;cursor:zoom-in;background:#fff}
+.figwrap img{display:block;width:100%;height:auto;transition:transform .3s ease}
+.figwrap:hover img{transform:scale(1.015)}
+.zoomhint{position:absolute;right:.5rem;bottom:.5rem;background:var(--ink);color:var(--bench);font-family:var(--mono);font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;padding:.3rem .5rem;opacity:.88;pointer-events:none}
+.facts{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--rule)}
+.facts div{font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.facts b{display:block;font-family:var(--display);font-size:1.1rem;font-weight:800;color:var(--ink);letter-spacing:0;text-transform:none}
+
+/* lightbox */
+.lightbox{position:fixed;inset:0;background:rgba(20,33,27,.92);z-index:100;display:none;align-items:center;justify-content:center;padding:3vh 3vw;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lightbox .close{position:absolute;top:1.2rem;right:1.4rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--bench);background:transparent;border:1px solid var(--bench);padding:.5rem .8rem;cursor:pointer}
+.lightbox .close:hover{background:var(--bench);color:var(--ink)}
+
+/* panel embebido */
+.frame-wrap{border:1px solid var(--ink);background:var(--paper);position:relative}
+.frame-bar{display:flex;align-items:center;justify-content:space-between;padding:.6rem .9rem;border-bottom:1px solid var(--rule);background:var(--bench)}
+.frame-bar .dots{display:flex;gap:.4rem}
+.frame-bar .dots i{width:9px;height:9px;border-radius:50%;background:var(--rule)}
+.frame-bar .url{font-family:var(--mono);font-size:.64rem;color:var(--ink-soft)}
+iframe{width:100%;height:1200px;border:0;display:block;background:#fff}
+.frame-cta{display:flex;justify-content:flex-end;padding:.8rem .9rem;border-top:1px solid var(--rule)}
+
+/* aprendizajes */
+.learn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule)}
+@media (max-width:900px){ .learn-grid{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:480px){ .learn-grid{grid-template-columns:1fr} }
+.learn{background:var(--paper);padding:1.3rem 1.2rem}
+.learn .num{font-family:var(--mono);font-size:.62rem;color:var(--ink-soft);letter-spacing:.1em}
+.learn h4{font-size:1rem;margin:.5rem 0 .4rem}
+.learn p{font-size:.88rem;color:var(--ink-soft);margin:0}
+
+footer{border-top:1.5px solid var(--ink);padding:1.6rem 0 3rem;margin-top:3rem}
+.foot{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} .reveal{opacity:1;transform:none} }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="shell">
+    <div class="brand"><i></i>GS Lab Control</div>
+    <div class="navlinks">
+      <a href="#problema">Contexto</a>
+      <a href="#proceso">Proceso</a>
+      <a href="#panel">Panel</a>
+      <a href="#aprendizajes">Aprendizajes</a>
+    </div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <header class="hero">
+    <div class="hero-meta">
+      <span class="eyebrow">Práctica profesional</span>
+      <span class="eyebrow">Universidad Santo Tomás · Santiago</span>
+    </div>
+    <h1><em>GS Lab Control</em> — Sistema de Gestión de Inventario de Laboratorio Químico</h1>
+    <p class="lead">Un sistema de gestión de inventario para el laboratorio de química: control de existencias, roles de acceso, vencimientos de lotes y alertas de reposición, diseñado de punta a punta —desde el modelo de datos hasta un panel operativo interactivo.</p>
+    <div class="rule"></div>
+
+    <div class="cta-row">
+      <a class="btn solid" href="#panel">Ver el panel en vivo ↓</a>
+      <a class="btn ghost" href="#proceso">Ver el proceso de diseño</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>16</b><span>Reactivos modelados</span></div>
+      <div class="stat" style="--k:var(--info)"><b>2</b><span>Roles con permisos distintos</span></div>
+      <div class="stat" style="--k:var(--ok)"><b>9</b><span>Nodos en el flujo del proceso</span></div>
+      <div class="stat" style="--k:var(--void)"><b>4</b><span>Indicadores de gestión definidos</span></div>
+    </div>
+  </header>
+
+  <!-- PROBLEMA -->
+  <section id="problema">
+    <div class="sec-head reveal"><span class="eyebrow">01</span><h2>El problema que aborda</h2></div>
+    <p class="sec-sub reveal">Un laboratorio de química que consume reactivos a diario necesita saber, en todo momento, qué queda, qué está por vencer y quién lo retiró. Sin un sistema, esa información vive en cuadernos y memoria de quien está a cargo.</p>
+    <div class="symptoms reveal">
+      <div class="symptom">
+        <span class="tag">Quiebre de stock</span>
+        <h4>Reactivos que se acaban sin aviso</h4>
+        <p>No hay punto de reorden visible: el insumo se agota en medio de una clase o práctica.</p>
+      </div>
+      <div class="symptom">
+        <span class="tag">Trazabilidad</span>
+        <h4>Retiros sin registro claro</h4>
+        <p>No queda constancia de quién retiró qué cantidad, ni cuándo, dificultando la auditoría.</p>
+      </div>
+      <div class="symptom">
+        <span class="tag">Vencimientos</span>
+        <h4>Lotes que caducan sin control</h4>
+        <p>Sin fecha de vencimiento centralizada, un reactivo vencido puede usarse por error.</p>
+      </div>
+      <div class="symptom">
+        <span class="tag">Acceso</span>
+        <h4>Todos con los mismos permisos</h4>
+        <p>Administrador y docente necesitan acciones distintas sobre el mismo inventario.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESO / DIAGRAMAS -->
+  <section id="proceso">
+    <div class="sec-head reveal"><span class="eyebrow">02</span><h2>Cómo se diseñó</h2></div>
+    <p class="sec-sub reveal">Antes de programar, el sistema se modeló en tres capas: el ciclo del proceso, el control de acceso por rol, y las variables que hay que medir para saber si el inventario está bien gestionado. Estos son los diagramas de trabajo —haz clic en cualquiera para ampliarlo.</p>
+
+    <div class="diagram-stack">
+      <div class="tabpanel reveal">
+        <div class="meta">
+          <span class="cap"><span class="stepnum">01</span>Diagrama de flujo · rev 1.1</span>
+          <span class="stamp">Sistema de Gestión de Inventario</span>
+        </div>
+        <h3>Del mundo físico a la aplicación</h3>
+        <p class="desc">El ciclo completo del insumo: entra por bodega, se registra en la app, se consume en laboratorios, se monitorea en tiempo real y —si baja del mínimo— dispara una orden de compra que vuelve a llenar la bodega. Todo se apoya en un modelo de datos central.</p>
+        <div class="figwrap" data-full="Captura de pantalla 2026-08-04 204641.png">
+          <img src="Captura%20de%20pantalla%202026-08-04%20204641.png" alt="Diagrama de flujo del Sistema de Gestión de Inventario: bodega, actualización de inventario, consulta de stock, registro de retiro, monitoreo, alertas y reportes, proceso de compra y recepción de pedido.">
+          <span class="zoomhint">Ampliar</span>
+        </div>
+        <div class="facts">
+          <div><b>9</b>Nodos del proceso</div>
+          <div><b>5</b>Módulos digitales</div>
+          <div><b>2</b>Capas: físico / digital</div>
+        </div>
+      </div>
+
+      <div class="tabpanel reveal">
+        <div class="meta">
+          <span class="cap"><span class="stepnum">02</span>Control de acceso · rev 1.0</span>
+          <span class="stamp">Autenticación y control de roles</span>
+        </div>
+        <h3>Qué puede hacer cada rol</h3>
+        <p class="desc">Admin y Docente entran por la misma puerta de autenticación, pero la validación del rol habilita permisos distintos: agregar reactivos, registrar retiros, notificar incidencias, gestionar el inventario o solo consultar reportes. Todo pasa por el inventario como recurso central antes de llegar a alertas, auditoría y reportes.</p>
+        <div class="figwrap" data-full="Captura de pantalla 2026-08-04 204219.png">
+          <img src="Captura%20de%20pantalla%202026-08-04%20204219.png" alt="Diagrama de autenticación y control de roles: Admin y Docente, autenticación, validación del rol, permisos de agregar reactivos, retiro, notificar incidencias, gestión de inventario, reportes de retiros e incidencias, alertas de stock bajo, auditoría y reportes.">
+          <span class="zoomhint">Ampliar</span>
+        </div>
+        <div class="facts">
+          <div><b>02</b>Roles</div>
+          <div><b>06</b>Permisos</div>
+          <div><b>03</b>Salidas de control</div>
+        </div>
+      </div>
+
+      <div class="tabpanel reveal">
+        <div class="meta">
+          <span class="cap"><span class="stepnum">03</span>Operacionalización · rev 1.0</span>
+          <span class="stamp">Factores críticos de gestión de inventarios</span>
+        </div>
+        <h3>Qué se mide y por qué</h3>
+        <p class="desc">La variable «factores críticos para la gestión de inventarios» se descompuso en 4 indicadores —exactitud, tiempos de información, cantidad de stock y monitoreo operativo— y 10 subindicadores medibles, como el número de quiebres de stock o el desfase entre retiro virtual y físico. Este árbol fue la base para decidir qué debía mostrar el panel.</p>
+        <div class="figwrap" data-full="Captura de pantalla 2026-08-04 204511.png">
+          <img src="Captura%20de%20pantalla%202026-08-04%20204511.png" alt="Diagrama de operacionalización de variables: factores críticos para la gestión de inventarios descompuestos en 4 indicadores (exactitud del inventario, tiempos de información, cantidad de stock, monitoreo operativo) y 10 subindicadores medibles.">
+          <span class="zoomhint">Ampliar</span>
+        </div>
+        <div class="facts">
+          <div><b>04</b>Indicadores</div>
+          <div><b>10</b>Subindicadores</div>
+          <div><b>01</b>Variable raíz</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL EMBEBIDO -->
+  <section id="panel">
+    <div class="sec-head reveal"><span class="eyebrow">03</span><h2>El resultado: panel interactivo</h2></div>
+    <p class="sec-sub reveal">Con el proceso y las variables ya definidos, esto es lo que se construyó: un panel que traduce el modelo en un estante de existencias, vencimientos por vencer y una tabla de reactivos en alerta. Es completamente interactivo —pruébalo abajo, o ábrelo a pantalla completa.</p>
+
+    <div class="frame-wrap reveal">
+      <div class="frame-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span class="url">estado-inventario-inventrag.html</span>
+        <a class="btn ghost" style="padding:.4rem .7rem;font-size:.6rem" href="estado-inventario-inventrag.html" target="_blank" rel="noopener">Pantalla completa ↗</a>
+      </div>
+      <iframe src="estado-inventario-inventrag.html" title="Panel de estado del inventario GS Lab Control" loading="lazy"></iframe>
+    </div>
+  </section>
+
+  <!-- APRENDIZAJES -->
+  <section id="aprendizajes">
+    <div class="sec-head reveal"><span class="eyebrow">04</span><h2>Qué implicó construirlo</h2></div>
+    <p class="sec-sub reveal">De la idea al panel funcionando hubo un recorrido de modelado, diseño de datos y visualización.</p>
+    <div class="learn-grid reveal">
+      <div class="learn">
+        <span class="num">01</span>
+        <h4>Modelado de procesos</h4>
+        <p>Mapear el ciclo físico-digital del inventario antes de escribir una línea de código.</p>
+      </div>
+      <div class="learn">
+        <span class="num">02</span>
+        <h4>Diseño de permisos por rol</h4>
+        <p>Definir qué puede ver y hacer cada tipo de usuario sobre un mismo recurso central.</p>
+      </div>
+      <div class="learn">
+        <span class="num">03</span>
+        <h4>Operacionalización de variables</h4>
+        <p>Convertir un concepto de gestión en indicadores y subindicadores medibles y accionables.</p>
+      </div>
+      <div class="learn">
+        <span class="num">04</span>
+        <h4>Visualización de datos en vivo</h4>
+        <p>Construir el panel con HTML, CSS y JavaScript puro: estante SVG, gráfico de retiros y tabla de alertas.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot">
+      <span>GS Lab Control · Práctica profesional</span>
+      <span>Universidad Santo Tomás · Santiago</span>
+      <span id="year"></span>
+    </div>
+  </footer>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <button class="close" id="lbClose" type="button">Cerrar ✕</button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<script>
+/* año en el footer */
+document.getElementById("year").textContent = "Corte " + new Date().toLocaleDateString("es-CL",{month:"long",year:"numeric"});
+
+/* lightbox */
+const lb = document.getElementById("lightbox");
+const lbImg = document.getElementById("lbImg");
+document.querySelectorAll(".figwrap").forEach(fig=>{
+  fig.addEventListener("click", ()=>{
+    const img = fig.querySelector("img");
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lb.classList.add("open");
+  });
+});
+function closeLb(){ lb.classList.remove("open"); lbImg.src=""; }
+document.getElementById("lbClose").addEventListener("click", closeLb);
+lb.addEventListener("click", e=>{ if(e.target===lb) closeLb(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeLb(); });
+
+/* panel embebido — se ajusta a la altura real, sin scroll interno */
+const gsFrame = document.querySelector(".frame-wrap iframe");
+function ajustarFrame(){
+  try{
+    const doc = gsFrame.contentWindow.document;
+    const h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    if(h) gsFrame.style.height = h + "px";
+  }catch(err){ /* origen distinto: se mantiene la altura por defecto */ }
+}
+gsFrame.addEventListener("load", ajustarFrame);
+window.addEventListener("resize", ajustarFrame);
+
+/* reveal on scroll */
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+}, {threshold:.12});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+/* nav activo según sección visible */
+const links = document.querySelectorAll(".navlinks a");
+const sections = [...links].map(a=>document.querySelector(a.getAttribute("href")));
+const navIo = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      const id = "#"+en.target.id;
+      links.forEach(a=>a.style.color = a.getAttribute("href")===id ? "var(--ink)" : "");
+    }
+  });
+}, {rootMargin:"-40% 0px -50% 0px"});
+sections.forEach(s=> s && navIo.observe(s));
+</script>
+</body>
+</html>

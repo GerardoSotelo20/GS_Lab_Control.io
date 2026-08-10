@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estado del inventario · GS Lab Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bench:#DDE0DA; --paper:#FBFAF7; --ink:#14211B; --ink-soft:#4A5A52; --rule:#B9BFB6;
+  --ok:#1F5C52; --low:#A9600F; --crit:#9B2F26; --info:#2A4B9B; --void:#5E2C6B;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Newsreader',Georgia,serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --pad:clamp(1.1rem,3.5vw,2.4rem); --maxw:1180px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bench);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(20,33,27,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,33,27,.045) 1px,transparent 1px);background-size:34px 34px;pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:0 var(--pad)}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.06;margin:0;letter-spacing:-.02em}
+p{margin:0 0 1em}
+.eyebrow{font-family:var(--mono);font-size:.68rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+
+/* portada */
+.hero{padding:clamp(2rem,5vw,3.6rem) 0 0}
+.hero-meta{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-bottom:1.8rem}
+.hero h1{font-size:clamp(2rem,6vw,4.2rem);font-weight:800;max-width:16ch;margin-bottom:1rem}
+.lead{font-size:clamp(1rem,1.9vw,1.2rem);max-width:58ch;color:var(--ink-soft);font-weight:300}
+.rule{position:relative;height:22px;border-bottom:1.5px solid var(--ink);background-image:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 12px);background-size:12px 7px;background-repeat:repeat-x;background-position:bottom left;margin-top:.8rem}
+.rule::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:13px;background-image:repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 60px);background-repeat:repeat-x;background-position:bottom left}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:2rem}
+.kpi{background:var(--paper);padding:1.05rem 1.1rem 1.1rem;border-top:3px solid var(--k,var(--ink))}
+.kpi b{display:block;font-family:var(--display);font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;line-height:1;color:var(--k,var(--ink))}
+.kpi span{font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-top:.4rem}
+.kpi small{font-family:var(--mono);font-size:.66rem;color:var(--ink-soft);display:block;margin-top:.3rem}
+
+section{padding:clamp(2.2rem,5vw,3.6rem) 0 0}
+.sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:.5rem;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(1.35rem,3vw,1.95rem)}
+.sec-sub{color:var(--ink-soft);font-size:.98rem;max-width:64ch;margin-bottom:1.4rem}
+
+/* estante de frascos — Todos arriba centrado, Crítico/Bajo/Óptimo en fila debajo */
+.shelf-groups{display:flex;flex-direction:column;gap:1.1rem}
+.shelf-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
+@media (max-width:900px){ .shelf-row{grid-template-columns:1fr} }
+.shelf{background:var(--paper);border:1px solid var(--rule);border-top:3px solid var(--k,var(--ink));padding:1.1rem 1.2rem .6rem;position:relative}
+.shelf-title{display:flex;align-items:center;gap:.5rem;font-family:var(--display);font-size:.98rem;font-weight:700;margin-bottom:.9rem}
+.shelf-title i{width:10px;height:10px;display:inline-block;border-radius:2px}
+.shelf-title .cnt{font-family:var(--mono);font-size:.62rem;font-weight:500;letter-spacing:.08em;color:var(--ink-soft);background:var(--bench);padding:.15rem .5rem;margin-left:.1rem}
+.shelf-all .shelf-title{justify-content:center}
+.shelf-all .grid{justify-content:center}
+.shelf .empty{font-family:var(--mono);font-size:.72rem;color:var(--ink-soft);padding:.6rem 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:.4rem 0}
+.vial{background:none;border:0;padding:.5rem .2rem .9rem;cursor:pointer;font:inherit;text-align:center;color:inherit;border-bottom:1px solid var(--rule);transition:background .16s}
+.vial:hover,.vial:focus-visible{background:rgba(20,33,27,.05);outline:none}
+.vial svg{display:block;margin:0 auto .5rem;width:52px;height:auto}
+.vial .nm{font-family:var(--display);font-size:.72rem;font-weight:700;line-height:1.2;display:block;height:2.4em;overflow:hidden}
+.vial .vl{font-family:var(--mono);font-size:.63rem;color:var(--ink-soft);display:block;margin-top:.25rem}
+.vial .pc{font-family:var(--mono);font-size:.6rem;font-weight:600;display:block;margin-top:.1rem}
+
+.legend{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1.2rem;padding-top:.9rem;border-top:1px solid var(--rule)}
+.legend span{font-family:var(--mono);font-size:.63rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);display:flex;align-items:center;gap:.4rem}
+.legend i{width:11px;height:11px;display:inline-block;border:1px solid rgba(20,33,27,.35)}
+.legend .dash{width:16px;height:0;border:0;border-top:1.5px dashed var(--ink)}
+
+/* tooltip */
+#tip{position:fixed;z-index:50;background:var(--ink);color:var(--bench);padding:.6rem .75rem;font-family:var(--mono);font-size:.66rem;line-height:1.55;pointer-events:none;opacity:0;transition:opacity .13s;max-width:250px}
+#tip b{font-size:.72rem;display:block;margin-bottom:.3rem;font-family:var(--display)}
+#tip em{font-style:normal;color:#9FB3A8}
+
+/* dos columnas */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--rule);padding:1.3rem 1.3rem 1.1rem}
+.panel h3{font-size:1.05rem;margin-bottom:.2rem}
+.panel .cap{font-family:var(--mono);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:1.1rem}
+
+/* barra de vencimientos */
+.bucket{display:flex;height:34px;border:1px solid var(--rule);margin-bottom:.9rem;overflow:hidden}
+.bucket div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;font-weight:600;color:#fff;min-width:26px}
+.blist{list-style:none;margin:0;padding:0}
+.blist li{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem 0;border-bottom:1px solid var(--rule);font-size:.85rem;align-items:baseline}
+.blist li:last-child{border-bottom:0}
+.blist .d{font-family:var(--mono);font-size:.68rem;font-weight:600;white-space:nowrap}
+.blist .lote{font-family:var(--mono);font-size:.6rem;color:var(--ink-soft);display:block}
+
+/* tabla críticos */
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.85rem}
+th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid var(--rule);vertical-align:middle}
+thead th{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:var(--bench);font-weight:500}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(20,33,27,.035)}
+td.n{font-family:var(--mono);font-size:.75rem;white-space:nowrap;text-align:right}
+.chip{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .45rem;color:#fff;white-space:nowrap}
+
+footer{border-top:1.5px solid var(--ink);padding:1.4rem 0 3rem;margin-top:2.6rem}
+.foot{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+
+@media (max-width:780px){ .cols{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+@media print{
+  body{background:#fff} body::before,#tip{display:none}
+  .panel,.shelf,.tablewrap{break-inside:avoid}
+  thead th,.bucket div,.chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<div class="shell">
+
+  <header class="hero">
+    <div class="hero-meta">
+      <span class="eyebrow">GS Lab Control · UST Santiago</span>
+      <span class="eyebrow">Panel operativo</span>
+      <span class="eyebrow" id="stamp">—</span>
+    </div>
+    <h1>Estado del inventario de reactivos</h1>
+    <p class="lead">Nivel de existencias, punto de reorden y vencimiento de los 16 reactivos del laboratorio de química, leídos desde el catálogo de GS Lab Control.</p>
+    <div class="rule"></div>
+
+    <div class="kpis" id="kpis"></div>
+  </header>
+
+  <!-- ESTANTE -->
+  <section>
+    <div class="sec-head"><span class="eyebrow">01</span><h2>Estante de existencias</h2></div>
+    <p class="sec-sub">Cada frasco se llena según el porcentaje de su capacidad de referencia. La línea punteada marca el punto de reorden: si el líquido queda bajo esa línea, el reactivo entra en alerta.</p>
+
+    <div class="shelf-groups">
+      <div class="shelf shelf-all" style="--k:var(--ink)">
+        <div class="shelf-title"><i style="background:var(--ink)"></i>Todos<span class="cnt" id="cntAll"></span></div>
+        <div class="grid" id="shelfAll"></div>
+      </div>
+      <div class="shelf-row">
+        <div class="shelf" style="--k:var(--crit)">
+          <div class="shelf-title"><i style="background:var(--crit)"></i>Crítico<span class="cnt" id="cntCrit"></span></div>
+          <div class="grid" id="shelfCrit"></div>
+        </div>
+        <div class="shelf" style="--k:var(--low)">
+          <div class="shelf-title"><i style="background:var(--low)"></i>Bajo<span class="cnt" id="cntLow"></span></div>
+          <div class="grid" id="shelfLow"></div>
+        </div>
+        <div class="shelf" style="--k:var(--ok)">
+          <div class="shelf-title"><i style="background:var(--ok)"></i>Óptimo<span class="cnt" id="cntOk"></span></div>
+          <div class="grid" id="shelfOk"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:var(--crit)"></i>Crítico · bajo la mitad del reorden</span>
+      <span><i style="background:var(--low)"></i>Bajo · igual o bajo el reorden</span>
+      <span><i style="background:var(--ok)"></i>Óptimo</span>
+      <span><i class="dash"></i>Punto de reorden</span>
+    </div>
+  </section>
+
+  <!-- VENCIMIENTOS + MOVIMIENTOS -->
+  <section>
+    <div class="sec-head"><span class="eyebrow">02</span><h2>Vigencia y movimiento</h2></div>
+    <p class="sec-sub">Dos lecturas que el conteo de stock no entrega: qué tan cerca está el reactivo de perder validez y con qué intensidad se está consumiendo.</p>
+
+    <div class="cols">
+      <div class="panel">
+        <h3>Vencimiento de lotes</h3>
+        <div class="cap">Distribución por días restantes</div>
+        <div class="bucket" id="bucket"></div>
+        <ul class="blist" id="blist"></ul>
+      </div>
+
+      <div class="panel">
+        <h3>Retiros por semana</h3>
+        <div class="cap">Últimas 12 semanas · unidades de movimiento</div>
+        <svg id="mov" viewBox="0 0 520 230" width="100%" height="auto" role="img" aria-label="Gráfico de retiros semanales"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABLA -->
+  <section>
+    <div class="sec-head"><span class="eyebrow">03</span><h2>Reactivos en alerta</h2></div>
+    <p class="sec-sub">Listado accionable: lo que hay que reponer antes de la próxima orden de compra.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Estado</th><th>Reactivo</th><th>Ubicación</th><th>Stock</th><th>Reorden</th><th>Consumo/mes</th><th>Cobertura</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot">
+      <span>GS Lab Control · Panel de estado del inventario</span>
+      <span>Datos de demostración</span>
+      <span>Universidad Santo Tomás · Santiago</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   DATOS — reemplaza este arreglo por la salida de tu API/BD.
+   stock: existencia actual · min: punto de reorden
+   max: capacidad de referencia del estante · consumo: promedio mensual
+   ============================================================ */
+const REACTIVOS = [
+  {n:"Ácido clorhídrico 37%", f:"HCl",        u:"mL", stock:450,  min:1000, max:4000, venc:"2027-03-15", lote:"HCL-2451", ub:"A-01", consumo:620},
+  {n:"Ácido sulfúrico 98%",   f:"H₂SO₄",      u:"mL", stock:2400, min:800,  max:4000, venc:"2028-01-20", lote:"SUL-1180", ub:"A-02", consumo:310},
+  {n:"Ácido nítrico 65%",     f:"HNO₃",       u:"mL", stock:700,  min:800,  max:2500, venc:"2026-08-28", lote:"NIT-0932", ub:"A-03", consumo:260},
+  {n:"Agua oxigenada 30%",    f:"H₂O₂",       u:"mL", stock:900,  min:500,  max:2000, venc:"2026-09-05", lote:"PER-3320", ub:"A-04", consumo:220},
+  {n:"Cloruro de sodio",      f:"NaCl",       u:"g",  stock:3200, min:1000, max:5000, venc:"2030-04-01", lote:"NAC-7712", ub:"B-01", consumo:350},
+  {n:"Sulfato de cobre (II)", f:"CuSO₄·5H₂O", u:"g",  stock:620,  min:250,  max:1000, venc:"2029-01-15", lote:"CUS-4408", ub:"B-02", consumo:90},
+  {n:"Bicarbonato de sodio",  f:"NaHCO₃",     u:"g",  stock:1500, min:600,  max:3000, venc:"2027-12-05", lote:"BIC-2201", ub:"B-03", consumo:180},
+  {n:"Hidróxido de sodio",    f:"NaOH",       u:"g",  stock:380,  min:500,  max:2000, venc:"2027-09-30", lote:"HID-5590", ub:"B-04", consumo:240},
+  {n:"Etanol absoluto",       f:"C₂H₆O",      u:"mL", stock:1200, min:1500, max:5000, venc:"2029-05-10", lote:"ETA-8801", ub:"C-01", consumo:900},
+  {n:"Metanol",               f:"CH₄O",       u:"mL", stock:320,  min:800,  max:3000, venc:"2027-11-02", lote:"MET-6634", ub:"C-02", consumo:410},
+  {n:"Acetona",               f:"C₃H₆O",      u:"mL", stock:2800, min:1000, max:4000, venc:"2028-06-18", lote:"ACE-1027", ub:"C-03", consumo:700},
+  {n:"Fenolftaleína 1%",      f:"C₂₀H₁₄O₄",   u:"mL", stock:90,   min:150,  max:500,  venc:"2026-09-12", lote:"FEN-0415", ub:"D-01", consumo:60},
+  {n:"Buffer pH 7,00",        f:"—",          u:"mL", stock:380,  min:500,  max:2000, venc:"2026-07-20", lote:"BUF-3308", ub:"D-02", consumo:300},
+  {n:"Permanganato de potasio",f:"KMnO₄",     u:"g",  stock:145,  min:100,  max:500,  venc:"2027-02-28", lote:"PMG-9021", ub:"D-03", consumo:35},
+  {n:"EDTA disódico",         f:"C₁₀H₁₄N₂O₈", u:"g",  stock:240,  min:200,  max:800,  venc:"2028-08-22", lote:"EDT-5514", ub:"D-04", consumo:55},
+  {n:"Nitrato de plata",      f:"AgNO₃",      u:"g",  stock:22,   min:50,   max:200,  venc:"2027-07-08", lote:"AGN-1199", ub:"E-01", consumo:14}
+];
+
+const RETIROS = [42,38,51,47,63,58,44,71,66,52,60,74]; // últimas 12 semanas
+const EXACTITUD = 96.4;
+
+/* ---------- utilidades ---------- */
+const HOY = new Date();
+const COLOR = {crit:"#9B2F26", low:"#A9600F", ok:"#1F5C52", void:"#5E2C6B"};
+const ETIQ  = {crit:"Crítico", low:"Bajo", ok:"Óptimo"};
+const nf = new Intl.NumberFormat("es-CL");
+
+function estado(r){
+  if(r.stock <= r.min*0.5) return "crit";
+  if(r.stock <= r.min)     return "low";
+  return "ok";
+}
+function dias(fecha){
+  return Math.round((new Date(fecha+"T00:00:00") - HOY)/86400000);
+}
+REACTIVOS.forEach(r=>{
+  r.st  = estado(r);
+  r.pct = Math.max(0, Math.min(1, r.stock/r.max));
+  r.rp  = Math.max(0, Math.min(1, r.min/r.max));
+  r.dv  = dias(r.venc);
+  r.cob = r.consumo>0 ? r.stock/r.consumo : 99; // meses de cobertura
+});
+
+/* ---------- sello de fecha ---------- */
+document.getElementById("stamp").textContent =
+  "Corte " + HOY.toLocaleDateString("es-CL",{day:"2-digit",month:"long",year:"numeric"});
+
+/* ---------- KPIs ---------- */
+const nCrit = REACTIVOS.filter(r=>r.st==="crit").length;
+const nLow  = REACTIVOS.filter(r=>r.st==="low").length;
+const nVenc = REACTIVOS.filter(r=>r.dv<=30).length;
+document.getElementById("kpis").innerHTML = `
+  <div class="kpi"><b>${REACTIVOS.length}</b><span>Reactivos en catálogo</span><small>16 fichas activas</small></div>
+  <div class="kpi" style="--k:var(--crit)"><b>${nCrit}</b><span>En nivel crítico</span><small>Reposición inmediata</small></div>
+  <div class="kpi" style="--k:var(--low)"><b>${nLow}</b><span>Bajo punto de reorden</span><small>Incluir en próxima compra</small></div>
+  <div class="kpi" style="--k:var(--void)"><b>${nVenc}</b><span>Vencen en ≤ 30 días</span><small>Revisar antes de usar</small></div>
+  <div class="kpi" style="--k:var(--info)"><b>${EXACTITUD}%</b><span>Exactitud del inventario</span><small>Meta ≥ 98 %</small></div>`;
+
+/* ---------- ESTANTE (frascos SVG) ---------- */
+function frasco(r){
+  const top=22, bot=116, alto=bot-top;
+  const yFill = bot - r.pct*alto;
+  const yRe   = bot - r.rp*alto;
+  const c = COLOR[r.st];
+  const cuerpo = "M8,46 Q8,26 21,22 L33,22 Q46,26 46,46 L46,110 Q46,116 40,116 L14,116 Q8,116 8,110 Z";
+  const id = "clip"+r.ub.replace("-","");
+  return `<svg viewBox="0 0 54 124" aria-hidden="true">
+    <defs><clipPath id="${id}"><path d="${cuerpo}"/></clipPath></defs>
+    <rect x="19" y="2" width="16" height="8" rx="1.5" fill="${c}" opacity=".85"/>
+    <rect x="21.5" y="9" width="11" height="12" fill="none" stroke="#14211B" stroke-width="1.6"/>
+    <path d="${cuerpo}" fill="#fff"/>
+    <rect x="0" y="${yFill}" width="54" height="${bot-yFill}" fill="${c}" clip-path="url(#${id})" opacity=".9"/>
+    <rect x="0" y="${yFill}" width="54" height="2" fill="${c}" clip-path="url(#${id})"/>
+    <path d="${cuerpo}" fill="none" stroke="#14211B" stroke-width="1.6"/>
+    <line x1="6" y1="${yRe}" x2="48" y2="${yRe}" stroke="#14211B" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+  </svg>`;
+}
+
+function vialHTML(r){
+  return `<button class="vial" data-i="${REACTIVOS.indexOf(r)}" type="button">
+      ${frasco(r)}
+      <span class="nm">${r.n}</span>
+      <span class="vl">${nf.format(r.stock)} ${r.u}</span>
+      <span class="pc" style="color:${COLOR[r.st]}">${Math.round(r.pct*100)}% · ${ETIQ[r.st]}</span>
+    </button>`;
+}
+function pintarGrupo(gridId, cntId, filtro){
+  const items = REACTIVOS.filter(r => filtro==="all" || r.st===filtro);
+  document.getElementById(gridId).innerHTML = items.length
+    ? items.map(vialHTML).join("")
+    : `<p class="empty">Sin reactivos en esta categoría.</p>`;
+  document.getElementById(cntId).textContent = items.length;
+}
+const shelfGroups = document.querySelector(".shelf-groups");
+pintarGrupo("shelfCrit","cntCrit","crit");
+pintarGrupo("shelfLow","cntLow","low");
+pintarGrupo("shelfOk","cntOk","ok");
+pintarGrupo("shelfAll","cntAll","all");
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById("tip");
+function mostrarTip(r,x,y){
+  const venc = r.dv<0 ? `<em>vencido hace ${Math.abs(r.dv)} d</em>` : `vence en ${r.dv} d`;
+  tip.innerHTML = `<b>${r.n}</b>
+    ${r.f} · ${r.ub}<br>
+    Stock ${nf.format(r.stock)} ${r.u} de ${nf.format(r.max)} ${r.u}<br>
+    Reorden ${nf.format(r.min)} ${r.u}<br>
+    Consumo ${nf.format(r.consumo)} ${r.u}/mes<br>
+    Cobertura ${r.cob.toFixed(1)} meses<br>
+    Lote ${r.lote} · ${venc}`;
+  tip.style.opacity = 1;
+  const w = 250, off = 14;
+  tip.style.left = Math.min(x+off, window.innerWidth-w-10) + "px";
+  tip.style.top  = Math.min(y+off, window.innerHeight-170) + "px";
+}
+shelfGroups.addEventListener("mousemove", e=>{
+  const v = e.target.closest(".vial");
+  if(v) mostrarTip(REACTIVOS[+v.dataset.i], e.clientX, e.clientY);
+});
+shelfGroups.addEventListener("mouseleave", ()=> tip.style.opacity=0);
+shelfGroups.addEventListener("focusin", e=>{
+  const v = e.target.closest(".vial"); if(!v) return;
+  const b = v.getBoundingClientRect();
+  mostrarTip(REACTIVOS[+v.dataset.i], b.left, b.bottom);
+});
+shelfGroups.addEventListener("focusout", ()=> tip.style.opacity=0);
+
+/* ---------- VENCIMIENTOS ---------- */
+const buckets = [
+  {k:"Vencido",      c:COLOR.void, t:r=>r.dv<0},
+  {k:"≤ 30 días",    c:COLOR.crit, t:r=>r.dv>=0 && r.dv<=30},
+  {k:"31 – 180 días",c:COLOR.low,  t:r=>r.dv>30 && r.dv<=180},
+  {k:"> 180 días",   c:COLOR.ok,   t:r=>r.dv>180}
+];
+document.getElementById("bucket").innerHTML = buckets.map(b=>{
+  const n = REACTIVOS.filter(b.t).length;
+  if(!n) return "";
+  return `<div style="background:${b.c};flex:${n}" title="${b.k}: ${n}">${n}</div>`;
+}).join("");
+
+document.getElementById("blist").innerHTML =
+  [...REACTIVOS].sort((a,b)=>a.dv-b.dv).slice(0,5).map(r=>{
+    const c = r.dv<0?COLOR.void : r.dv<=30?COLOR.crit : r.dv<=180?COLOR.low : COLOR.ok;
+    const txt = r.dv<0 ? `vencido · ${Math.abs(r.dv)} d` : `${r.dv} días`;
+    return `<li><span>${r.n}<span class="lote">Lote ${r.lote} · ${r.ub}</span></span>
+      <span class="d" style="color:${c}">${txt}</span></li>`;
+  }).join("");
+
+/* ---------- RETIROS SEMANALES ---------- */
+(function(){
+  const W=520,H=230,L=38,R=10,T=16,B=34;
+  const iw=W-L-R, ih=H-T-B;
+  const max = Math.ceil(Math.max(...RETIROS)/20)*20;
+  const bw = iw/RETIROS.length;
+  const prom = RETIROS.reduce((a,b)=>a+b,0)/RETIROS.length;
+  let s = "";
+  // grilla
+  for(let v=0; v<=max; v+=20){
+    const y = T+ih - (v/max)*ih;
+    s += `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#B9BFB6" stroke-width="1"/>
+          <text x="${L-7}" y="${y+3.5}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="9" fill="#4A5A52">${v}</text>`;
+  }
+  // barras
+  RETIROS.forEach((v,i)=>{
+    const h = (v/max)*ih, x = L+i*bw+bw*0.22, y = T+ih-h;
+    const c = v>prom ? "#2A4B9B" : "#7C8F84";
+    s += `<rect x="${x}" y="${y}" width="${bw*0.56}" height="${h}" fill="${c}"><title>Semana ${i+1}: ${v} retiros</title></rect>
+          <text x="${L+i*bw+bw/2}" y="${T+ih+15}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8.5" fill="#4A5A52">S${i+1}</text>`;
+  });
+  // promedio
+  const yp = T+ih-(prom/max)*ih;
+  s += `<line x1="${L}" y1="${yp}" x2="${W-R}" y2="${yp}" stroke="#A9600F" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="${W-R}" y="${yp-6}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="9" font-weight="600" fill="#A9600F">promedio ${prom.toFixed(0)}</text>
+        <line x1="${L}" y1="${T+ih}" x2="${W-R}" y2="${T+ih}" stroke="#14211B" stroke-width="1.5"/>`;
+  document.getElementById("mov").innerHTML = s;
+})();
+
+/* ---------- TABLA DE ALERTAS ---------- */
+document.getElementById("tbody").innerHTML = REACTIVOS
+  .filter(r=>r.st!=="ok")
+  .sort((a,b)=>a.cob-b.cob)
+  .map(r=>`<tr>
+    <td><span class="chip" style="background:${COLOR[r.st]}">${ETIQ[r.st]}</span></td>
+    <td><strong>${r.n}</strong><br><span style="font-family:var(--mono);font-size:.62rem;color:var(--ink-soft)">${r.f} · lote ${r.lote}</span></td>
+    <td class="n">${r.ub}</td>
+    <td class="n">${nf.format(r.stock)} ${r.u}</td>
+    <td class="n">${nf.format(r.min)} ${r.u}</td>
+    <td class="n">${nf.format(r.consumo)} ${r.u}</td>
+    <td class="n" style="color:${r.cob<1?COLOR.crit:COLOR.ink}">${r.cob.toFixed(1)} meses</td>
+  </tr>`).join("");
+</script>
+</body>
+</html>
